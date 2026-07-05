@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/skills/agent-coord/scripts/coord.sh\" register --quiet 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
+  }
+}

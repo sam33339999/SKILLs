@@ -16,3 +16,4 @@ blocked_by: T-002
 <!-- 由 track.sh update 追加、不改舊行。此節必須保持在檔案最末。原因 = 思考鏈落地處 -->
 - 2026-07-05T09:23 →todo (wt: main) — 建立任務
 - 2026-07-05T09:23 todo→doing (wt: main) — 開始寫 coord.sh
+- 2026-07-05T09:28 doing→done (wt: main) — coord.sh 完成：六動詞、競態測試通過、hook 已掛
