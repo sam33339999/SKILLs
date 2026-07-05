@@ -27,7 +27,7 @@ description: 踩坑紀錄與召回。觸發條件（可判定）：(a) 一個 bu
 ## C. 夢遊（consolidate；使用者要求或排程觸發）
 
 1. `pitfall.sh consolidate` → 產出 worklist 報告路徑，讀它。
-2. 逐項執行：補全 drafts（照 template 六節，dead_ends 盡量回憶當時試過什麼）→ 過期項快速驗證改 status → 歸檔候選跑 `pitfall.sh archive <id>` → 重複項合併（dead_ends 取聯集、Hits 兩邊都保留）→ 制度化候選**只寫提案給使用者**（列出建議進 CLAUDE.md 的規則行），**絕不直接改 CLAUDE.md**。
+2. 逐項執行：補全 drafts（照 template 六節，dead_ends 盡量回憶當時試過什麼）→ 過期項快速驗證改 status → 歸檔候選跑 `pitfall.sh archive <id>` → 重複項合併（dead_ends 取聯集、Hits 兩邊都保留）→ 制度化/降級候選**先向使用者提案**，批准後才跑 `pitfall.sh promote <id>` / `pitfall.sh demote <R-xx>`。規則住在 `docs/rules/PROMOTED.md`（CLAUDE.md 以 @ref 載入）；**CLAUDE.md 正文與 PROMOTED.md 都不手改**，一律走 promote/demote。
 3. 每完成一項：`pitfall.sh validate <id>`。全部完成：`pitfall.sh reindex`。
 4. capture gaps 節列出的落空搜尋：能回憶起後來怎麼解的就補記 draft，不能就留著。
 

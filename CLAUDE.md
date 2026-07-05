@@ -11,6 +11,9 @@
 - scripts 需與 bash 3.2（macOS 內建）相容：不用 associative array、mapfile、`${var,,}`。
 - 改 scripts 後跑 `bash tests/run-tests.sh`。
 
-## 常駐規則（由 pitfall 升級而來；預算上限 15 條，人審後才可寫入 — ADR-10）
+## 常駐規則（由 pitfall 升級而來）
 
-<!-- 目前 0/15。格式：- [R-01] 規則一行 （來源: [[pitfall-slug]], 升級日期） -->
+規則本體在下方 ref 的檔案，由 `pitfall.sh promote / demote` 管理（預算 15 條、人審後才升級 — ADR-10/16）。
+**本節與此檔其餘內容永久凍結，任何人（含模型）不再編輯。**
+
+@docs/rules/PROMOTED.md

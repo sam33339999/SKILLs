@@ -53,9 +53,21 @@ check "INDEX 含分組" grep -q "^## runtime/vite" docs/pitfalls/INDEX.md
 R=$(bash $P consolidate)
 check "consolidate 產出報告" test -f "$R"
 check "capture gap 進報告" grep -q "xyzzy" "$R"
+echo "== promote / demote（ADR-16）=="
+check "promote 寫入規則檔" bash $P promote example
+check "規則檔含 R-01 與來源 wikilink" sh -c 'grep -q "^\- \[R-01\].*\[\[2026-01-01-example\]\]" docs/rules/PROMOTED.md'
+check_fail "重複 promote 被拒" bash $P promote example
+R2=$(bash $P consolidate)
+check "來源 fixed → 出現降級候選" sh -c "grep -q 'R-01.*建議 demote' '$R2'"
+check "demote 移除規則" bash $P demote R-01
+check "demote 後規則檔無 R-01" sh -c '! grep -q "\[R-01\]" docs/rules/PROMOTED.md'
+check_fail "demote 不存在的規則被拒" bash $P demote R-99
+bash $P promote example >/dev/null   # 重新升級，測 archive 後仍可降級提案
 bash $P archive example >/dev/null
 check "archive 移檔" test -f docs/pitfalls/archive/2026-01-01-example.md
 check "archive 後 search 仍可達" bash $P search "preserveSymlinks"
+R3=$(bash $P consolidate)
+check "來源歸檔 → 降級候選" sh -c "grep -q '已歸檔.*建議 demote' '$R3'"
 
 echo "== progress-track =="
 bash $T init >/dev/null

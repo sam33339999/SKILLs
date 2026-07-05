@@ -38,10 +38,11 @@ fm_get() { # fm_get <key> <file> — 讀 frontmatter 單一 key
     }' "$2"
 }
 
-entries_in() { # 列出 store 內的紀錄檔（排除 INDEX 與 archive）
+entries_in() { # 列出 store 內的紀錄檔（排除 INDEX、archive 與隱藏檔）
   local store="$1"
   [ -d "$store" ] || return 0
-  find "$store" -maxdepth 1 -name '*.md' ! -name 'INDEX.md' ! -name 'README.md' 2>/dev/null | sort
+  # 注意：find 的 -name '*.md' 會匹配 .consolidation-report.md 這類 dotfile，必須排除
+  find "$store" -maxdepth 1 -name '*.md' ! -name '.*' ! -name 'INDEX.md' ! -name 'README.md' 2>/dev/null | sort
 }
 
 find_entry() { # 依 id/slug 片段找檔案（先專案、後全域）
@@ -324,7 +325,8 @@ consolidate_store() { # 夢遊 Phase A（§5.2）：純掃描、零判斷，產�
   echo "### [$label] 疑似重複（同 affects_package，人工確認合併；dead_ends 取聯集）"
   for f in $(entries_in "$store"); do
     local pkg; pkg=$(fm_get affects_package "$f")
-    [ -n "$pkg" ] && printf '%s\t%s\n' "$pkg" "$f"
+    # 用 if 而非 && ：AND-list 落空會讓迴圈以非零收尾，在 set -e + pipefail 下引爆
+    if [ -n "$pkg" ]; then printf '%s\t%s\n' "$pkg" "$f"; fi
   done | sort | awk -F'\t' '{c[$1]++; l[$1]=l[$1] "\n  - " $2} END{for(p in c) if(c[p]>1) printf "- %s:%s\n", p, l[p]}'
   echo
 }
@@ -337,6 +339,23 @@ cmd_consolidate() {
     echo
     consolidate_store "$PROJECT_STORE" "專案"
     consolidate_store "$GLOBAL_STORE" "全域"
+    echo "### 常駐規則降級候選（來源坑已 fixed/歸檔 → 提案 demote，人審後執行）"
+    if [ -f "$RULES" ]; then
+      grep '^- \[R-' "$RULES" | while IFS= read -r line; do
+        slug=$(echo "$line" | sed -n 's/.*\[\[\([^]]*\)\]\].*/\1/p')
+        [ -n "$slug" ] || continue
+        src=$(find_entry "$slug" || true)
+        if [ -z "$src" ]; then
+          echo "- $(echo "$line" | grep -o '^\- \[R-[0-9]*\]') 來源 $slug 已歸檔 → 建議 demote"
+        elif [ "$(fm_get status "$src")" = "fixed" ]; then
+          echo "- $(echo "$line" | grep -o '^\- \[R-[0-9]*\]') 來源 $slug 已 fixed → 建議 demote"
+        fi
+      done
+      echo "（目前預算: $(rule_count)/${RULE_BUDGET}）"
+    else
+      echo "（尚無規則檔）"
+    fi
+    echo
     echo "### capture gaps（召回落空的搜尋 — 解掉了卻沒記錄？）"
     if [ -f "$PROJECT_STORE/.query-log" ]; then sed 's/^/- /' "$PROJECT_STORE/.query-log"; else echo "（無）"; fi
     echo
@@ -345,6 +364,53 @@ cmd_consolidate() {
     echo "每完成一項跑 pitfall.sh validate <id>；全部完成跑 pitfall.sh reindex。"
   } > "$report"
   echo "$report"
+}
+
+RULES="$ROOT/docs/rules/PROMOTED.md"
+RULE_BUDGET=15
+
+rule_count() { # 注意：grep -c 零匹配時印 0 但 exit 1，不能接 || echo 0（會疊成兩行）
+  if [ -f "$RULES" ]; then grep -c '^- \[R-' "$RULES" || true; else echo 0; fi
+}
+
+cmd_promote() { # 制度化（ADR-16）：規則寫進被 CLAUDE.md ref 的附件，憲法正文不動
+  local id="${1:?用法: pitfall.sh promote <id片段>（需使用者批准後才執行 — ADR-10）}"
+  local f; f=$(find_entry "$id") || die "找不到 $id"
+  local slug; slug=$(basename "$f" .md)
+  mkdir -p "$(dirname "$RULES")"
+  if [ ! -f "$RULES" ]; then
+    cat > "$RULES" <<'EOF'
+# 常駐規則（script 管理：pitfall.sh promote / demote。禁止手改）
+EOF
+  fi
+  grep -q "\[\[$slug\]\]" "$RULES" && die "$slug 已升級過（$(grep "\[\[$slug\]\]" "$RULES")）"
+  local n; n=$(rule_count)
+  [ "$n" -ge "$RULE_BUDGET" ] && die "規則預算已滿（$n/${RULE_BUDGET}）——先 demote 一條再升級（熱升冷降要對稱）"
+  local prevention
+  prevention=$(awk '/^## Prevention/{p=1;next} /^## /{p=0} p && NF {print; exit}' "$f")
+  [ -n "$prevention" ] || die "$slug 的 ## Prevention 節是空的，先補一行規則"
+  local max=0 i
+  for i in $(grep -o '^- \[R-[0-9]*' "$RULES" | grep -o '[0-9]*$'); do
+    [ "$i" -gt "$max" ] && max=$i
+  done
+  local rid; rid=$(printf 'R-%02d' $((max + 1)))
+  printf -- '- [%s] %s（來源: [[%s]], %s, hits: %s）\n' "$rid" "$prevention" "$slug" "$TODAY" "$(raw_hits "$f")" >> "$RULES"
+  echo "已升級為 ${rid}（$((n + 1))/${RULE_BUDGET}）: $prevention"
+  echo "反悔可 pitfall.sh demote $rid"
+}
+
+cmd_demote() { # 降級：規則退場，知識仍在坑庫
+  local rid="${1:?用法: pitfall.sh demote <R-xx>}"
+  [ -f "$RULES" ] || die "尚無規則檔"
+  grep -q "^- \[$rid\]" "$RULES" || die "找不到規則 $rid"
+  echo "降級: $(grep "^- \[$rid\]" "$RULES")"
+  sed_i "/^- \[$rid\]/d" "$RULES"
+  echo "完成（$(rule_count)/${RULE_BUDGET}）。對應的坑仍在坑庫可召回。"
+}
+
+cmd_rules() { # 現況一覽
+  echo "規則預算: $(rule_count)/${RULE_BUDGET}（檔案: ${RULES}）"
+  [ -f "$RULES" ] && grep '^- \[R-' "$RULES" || echo "（尚無規則）"
 }
 
 # ── 進入點 ──────────────────────────────────────────────────────────
@@ -360,6 +426,9 @@ case "${1:-}" in
   reindex)     shift; cmd_reindex "$@" ;;
   archive)     shift; cmd_archive "$@" ;;
   consolidate) shift; cmd_consolidate "$@" ;;
+  promote)     shift; cmd_promote "$@" ;;
+  demote)      shift; cmd_demote "$@" ;;
+  rules)       shift; cmd_rules "$@" ;;
   *)
     cat <<'EOF'
 用法: pitfall.sh <命令>
@@ -373,6 +442,9 @@ case "${1:-}" in
   reindex                       重生成兩層 INDEX.md（層級樹 + 🔥高復發）
   archive <id>                  移入 archive/（INDEX 不列、grep 仍可達）
   consolidate                   夢遊 Phase A：產出 worklist 報告
+  promote <id>                  升級 Prevention 進常駐規則檔（需使用者批准；預算 15）
+  demote <R-xx>                 規則降級退場（坑仍在庫）
+  rules                         規則預算現況
 EOF
     exit 1 ;;
 esac
