@@ -1,0 +1,9 @@
+# 衍生檔案不進 git（ADR-04）：由 script 隨時重生成
+docs/pitfalls/INDEX.md
+docs/progress/ROADMAP.md
+
+# 內部工作檔
+docs/pitfalls/.query-log
+docs/pitfalls/.consolidation-report.md
+
+.DS_Store
