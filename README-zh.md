@@ -5,7 +5,7 @@
 給 AI 輔助開發用的三件套：**踩坑紀錄、進度追蹤、多 agent 協調**。
 設計總綱一句話：**模型填內容、腳本管結構、檔案系統當記憶階層**——所有確定性操作（編號、索引、鎖、驗證）由腳本執行，因此在 Fable / Sonnet / Haiku 上行為完全一致。
 
-完整設計與 16 則裁定紀錄（ADR）：[docs/design/2026-07-05-knowledge-system-design.md](docs/design/2026-07-05-knowledge-system-design.md)
+完整設計與 16 則架構決策紀錄（ADR）：[docs/design/2026-07-05-knowledge-system-design.md](docs/design/2026-07-05-knowledge-system-design.md)
 
 ## 三層記憶階層
 
@@ -18,7 +18,7 @@
 .git/agent-coord/             即時工作記憶 — 跨 worktree 共享、永不進版控
 ```
 
-INDEX.md 與 ROADMAP.md 是**衍生檔案**：gitignore、禁止手改，跑 `reindex` / `report` 隨時重生成。
+INDEX.md 與 ROADMAP.md 是**衍生檔案**：列入 gitignore、禁止手改，跑 `reindex` / `report` 隨時重生成。
 
 ---
 
@@ -26,16 +26,16 @@ INDEX.md 與 ROADMAP.md 是**衍生檔案**：gitignore、禁止手改，跑 `re
 
 ### `pitfall-log` — 踩坑紀錄與召回
 
-解決「同一個坑踩兩次」。每筆坑記六節：症狀原文（grep 入口）、環境版本、root cause、解法、**dead ends（試過但無效的方向——最有價值的部分）**、prevention 一行規則。
+解決「同一個坑踩兩次」的問題。每筆坑記錄六個欄位：症狀原文（grep 入口）、環境版本、root cause、解法、**dead ends（試過但無效的方向——最有價值的部分）**、prevention 一行規則。
 
 核心機制：
 
-- **兩段式捕捉**：解題當下只花 5 秒 `draft` 一句話，欄位補全交給夢遊——記錄摩擦是知識系統的第一死因
+- **兩段式捕捉**：解決問題當下只花 5 秒 `draft` 一句話，欄位補全交給夢遊——記錄的摩擦成本是知識系統的第一死因
 - **兩層儲存**：root cause 在專案程式碼 → `docs/pitfalls/`；在 runtime/SDK/OS → `~/pitfalls-kb/`（跨專案）
 - **版本生命週期**：坑是帶有效範圍的斷言（`affects_versions` / `fixed_in`），召回時比對當前版本惰性驗證；修復只改 status **永不刪檔**
 - **復發追蹤**：再踩一次 `hit` 一筆；關注度 = 次數 × 時近性衰減（只推導不儲存），INDEX 頂部 🔥 區排序
 - **夢遊（consolidate）**：腳本掃描產出 worklist（draft 待升格、過期待驗證、歸檔候選、制度化候選、重複候選、capture gaps），模型逐項執行——睡眠記憶固化的工程版
-- **制度化（promote/demote）**：hits ≥ 3 的坑提案升入常駐規則檔（人審、預算 15 條、來源修復後提案降級）；規則檔被 CLAUDE.md 末行 @ref，憲法正文永久凍結
+- **制度化（promote/demote）**：hits ≥ 3 的坑提案升入常駐規則檔（人審、預算 15 條、來源修復後提案降級）；規則檔被 CLAUDE.md 末行 @ref，CLAUDE.md 正文永久凍結
 - **secret 掃描**：validate 內建 API key / token pattern 攔截，機密不入庫
 
 ### `progress-track` — 進度追蹤
@@ -44,7 +44,7 @@ INDEX.md 與 ROADMAP.md 是**衍生檔案**：gitignore、禁止手改，跑 `re
 
 核心機制：
 
-- **append-only 事件日誌**：狀態變更 = 檔尾追加一行「時間 舊→新 (worktree) — 原因」，永不覆寫。原因必填——這就是思考鏈的落地處，任何模型接手讀日誌即可還原脈絡
+- **append-only 事件日誌**：狀態變更 = 檔尾追加一行「時間 舊→新 (worktree) — 原因」，永不覆寫。原因必填——這就是推理過程的記錄點，任何模型接手讀日誌即可還原脈絡
 - **狀態純推導**：frontmatter 零覆寫，目前狀態由腳本取日誌最新一筆——多 worktree 併發時 merge 衝突面歸零
 - **ROADMAP 生成**：`report` 按狀態分組重生成總覽，模型與人都不手改
 
@@ -57,7 +57,7 @@ INDEX.md 與 ROADMAP.md 是**衍生檔案**：gitignore、禁止手改，跑 `re
 - **六動詞協定**：`register`（hook 自動）/ `status`（全局黑板）/ `claim`（mkdir 原子鎖認領任務）/ `post`（廣播進度＋心跳）/ `send`+`inbox`（定向信箱）/ `done`（釋放＋摘要沖回任務檔）
 - **heartbeat 防死鎖**：15 分鐘無心跳標 stale，其認領可被接管——掛掉的 agent 不會永久鎖死任務
 - **併發安全**：一檔一寫者、O_APPEND 單行、mkdir 原子性；已通過雙進程競態測試
-- 單人單 worktree 時可完全無視這個 skill
+- 單人單 worktree 時可完全忽略這個 skill
 
 ---
 
@@ -111,7 +111,7 @@ bash tests/run-tests.sh
 
 1. 正常開發，記得兩個口頭禪：踩坑後**「記錄這個坑」**、每週一次**「跑夢遊」**
 2. 夢遊 worklist 的制度化/降級提案由你批准，腳本執行
-3. dogfood 兩週後用真實數據校正魔術數字（hits 門檻 3、stale 15 分鐘、歸檔 180 天、規則預算 15——皆為初始猜測，見設計文件 §9）
+3. 自行試用（dogfood）兩週後，用真實數據校正魔術數字（hits 門檻 3、stale 15 分鐘、歸檔 180 天、規則預算 15——皆為初始預設值，見設計文件 §9）
 
 ## 想在別的專案也用？
 
