@@ -105,6 +105,14 @@ wait
 RCSUM=$(( $(cat "$SANDBOX/rc1") + $(cat "$SANDBOX/rc2") ))
 if [ "$RCSUM" -eq 1 ]; then ok "併發 claim 競態：恰好一個成功"; else bad "併發 claim 競態（rc 和=${RCSUM}）"; fi
 
+echo "== 憲法結構（ADR-16）=="
+LAST_LINE=$(grep -v '^[[:space:]]*$' "$REPO_ROOT/CLAUDE.md" | tail -1)
+if [ "$LAST_LINE" = "@docs/rules/PROMOTED.md" ]; then
+  ok "@ref 是 CLAUDE.md 最後一行（prompt cache 前綴不被可變內容打斷）"
+else
+  bad "@ref 不是 CLAUDE.md 最後一行（got: ${LAST_LINE}）——可變內容必須居末"
+fi
+
 echo "== CJK 變數名回歸（pitfalls-kb: bash-multibyte-varname）=="
 if perl -ne 'exit 1 if /\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]/' \
      "$REPO_ROOT"/.claude/skills/*/scripts/*.sh; then

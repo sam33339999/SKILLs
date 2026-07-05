@@ -1,7 +1,7 @@
 # 專案指引
 
 本專案是「開發知識系統」本身——三個 skill（pitfall-log / progress-track / agent-coord）及其資料層。
-設計文件：`docs/design/2026-07-05-knowledge-system-design.md`（含 15 則 ADR，改動前先讀）。
+設計文件：`docs/design/2026-07-05-knowledge-system-design.md`（含 16 則 ADR，改動前先讀）。
 
 ## 鐵律
 
@@ -14,6 +14,7 @@
 ## 常駐規則（由 pitfall 升級而來）
 
 規則本體在下方 ref 的檔案，由 `pitfall.sh promote / demote` 管理（預算 15 條、人審後才升級 — ADR-10/16）。
-**本節與此檔其餘內容永久凍結，任何人（含模型）不再編輯。**
+**本檔正文永久凍結，任何人（含模型）不再編輯；未來新增內容一律加在此節之前。**
+**下方 @ref 必須是本檔最後一行**——它是全檔唯一可變部分，放最末才不會打斷 prompt cache 的前綴命中（ADR-16）。
 
 @docs/rules/PROMOTED.md
