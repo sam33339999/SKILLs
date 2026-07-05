@@ -203,6 +203,11 @@ validate_one() {
     [ "$(fm_get status "$f")" = "fixed" ] && [ -z "$(fm_get fixed_in "$f")" ] \
       && { echo "  ✗ status: fixed 需填 fixed_in" >&2; bad=1; }
   fi
+  # 佔位符未填檢查：template 的 <...> 還留著就不算填完
+  # <5.2 這類版本範圍合法，只攔 < 後接非數字/= 的佔位文字
+  if grep -qE '^(description|tags|affects_package|affects_versions):[ ]*"?<[^0-9=]' "$f"; then
+    echo "  ✗ template 佔位符（<...>）未填" >&2; bad=1
+  fi
   scan_secrets "$f" || bad=1
   return $bad
 }

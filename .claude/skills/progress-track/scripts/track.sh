@@ -11,7 +11,9 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 TASKS_DIR="$ROOT/docs/progress/tasks"
 ROADMAP="$ROOT/docs/progress/ROADMAP.md"
 SKILL_DIR=$(cd "$(dirname "$0")/.." && pwd)
-WORKTREE=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "-")
+# 注意：不能用 rev-parse --abbrev-ref（unborn branch 時 stdout 印 HEAD 又失敗，fallback 疊成兩行）
+WORKTREE=$(git branch --show-current 2>/dev/null | head -1)
+[ -n "$WORKTREE" ] || WORKTREE="-"
 
 die() { echo "錯誤: $*" >&2; exit 1; }
 
