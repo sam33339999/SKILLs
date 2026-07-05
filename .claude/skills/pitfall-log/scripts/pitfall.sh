@@ -316,10 +316,13 @@ consolidate_store() { # 夢遊 Phase A（§5.2）：純掃描、零判斷，產�
     [ "$age" -gt 180 ] && echo "- $f → pitfall.sh archive $(basename "$f" .md)"
   done
   echo
-  echo "### [$label] 制度化提案候選（累計 hits ≥ 3；ADR-10：僅提案，人審後才寫入 CLAUDE.md）"
+  echo "### [$label] 制度化提案候選（累計 hits ≥ 3 且尚未升級；ADR-10：僅提案，人審後 promote）"
   for f in $(entries_in "$store"); do
     hits=$(raw_hits "$f")
-    [ "$hits" -ge 3 ] && echo "- ${f}（hits: ${hits}）→ 將其 Prevention 一行提案進 CLAUDE.md 常駐規則"
+    [ "$hits" -ge 3 ] || continue
+    # 已升級的不再提案（來源 wikilink 已在規則檔）
+    if [ -f "$RULES" ] && grep -q "\[\[$(basename "$f" .md)\]\]" "$RULES"; then continue; fi
+    echo "- ${f}（hits: ${hits}）→ 使用者批准後跑 pitfall.sh promote $(basename "$f" .md)"
   done
   echo
   echo "### [$label] 疑似重複（同 affects_package，人工確認合併；dead_ends 取聯集）"
